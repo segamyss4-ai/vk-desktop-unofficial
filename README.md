@@ -18,10 +18,10 @@
 
 ## Установка пакета
 
-Скачайте `vk-desktop-0.1.0-7-any.pkg.tar.zst` со страницы [Releases](../../releases/latest) и выполните в каталоге загрузки:
+Скачайте `vk-desktop-0.1.0-8-any.pkg.tar.zst` со страницы [Releases](../../releases/latest) и выполните в каталоге загрузки:
 
 ```sh
-sudo pacman -U ./vk-desktop-0.1.0-7-any.pkg.tar.zst
+sudo pacman -U ./vk-desktop-0.1.0-8-any.pkg.tar.zst
 ```
 
 Для сборки из исходников на Arch с установленным пакетом `base-devel` выполните `makepkg -si`. Пакет использует системную сборку `electron44`.

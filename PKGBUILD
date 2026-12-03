@@ -1,6 +1,6 @@
 pkgname=vk-desktop
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='Unofficial VK desktop client using Electron'
 arch=('any')
 license=('0BSD')
@@ -10,7 +10,7 @@ optdepends=('python-gobject: WebKit fallback client' 'webkit2gtk-4.1: WebKit fal
             'gst-plugins-good: media playback in the WebKit fallback')
 source=('main.cjs' 'preload.cjs' 'navigation.cjs' 'vk-desktop.sh' 'vk_theme.py' 'vk_desktop.py'
         'local.vkdesktop.Client.desktop' 'LICENSE' 'test_client.py')
-sha256sums=('cdfe8165e43927a5806af2e6a4a03927c0fe1c548ee20f4b3dfe391e4cd7e874'
+sha256sums=('f0fa0128fe9f34ac08e7378f4bda232518259f779869e611ba6762d784ea079a'
             '9dd35c9c1772e9cd5f73fa0c8a07724cb16c61d8bf7ee7fef681a045a9117e50'
             'ae03eb9c875e9c0121235b1952de33ff88cbd82302f799bdd38f39c2130c74b4'
             '751bc5992e6282d6eb093ff3488625cfc3eb4e32a89ed238e646927c89f4f828'

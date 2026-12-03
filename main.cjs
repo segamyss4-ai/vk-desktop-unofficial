@@ -11,7 +11,8 @@ const getAssets = promisify(execFile);
 const ERROR_URL = 'vkdesktop://retry/';
 const ISOLATED_WORLD = 700;
 const sessionPath = path.join(app.getPath('userData'), '..', 'vk-desktop-electron');
-app.setName('ВК Desktop');
+// Electron adds the application name to the User-Agent. VK Messenger passes it to btoa().
+app.setName('VK Desktop');
 app.setDesktopName('local.vkdesktop.Client.desktop');
 mkdirSync(sessionPath, { recursive: true, mode: 0o700 });
 app.setPath('userData', sessionPath);
