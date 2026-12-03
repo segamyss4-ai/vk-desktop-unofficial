@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=VK Desktop
+Name[ru]=ВК Desktop
+Comment=Unofficial desktop client for VK
+Comment[ru]=Неофициальный клиент ВКонтакте
+Exec=vk-desktop
+Icon=system-users
+Categories=Network;InstantMessaging;
+Keywords=VK;ВК;ВКонтакте;
+StartupWMClass=local.vkdesktop.Client
+Terminal=false
