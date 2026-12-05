@@ -58,7 +58,7 @@ def make_webview():
 class Browser(Gtk.ApplicationWindow):
     def __init__(self, app, view, parent=None):
         super().__init__(application=app, title="ВК Desktop", default_width=1080, default_height=760)
-        self.set_icon_name("system-users")
+        self.set_icon_name(APP_ID)
         self.view = view
         view.get_settings().set_enable_smooth_scrolling(True)
         view.get_user_content_manager().add_script(WebKit.UserScript.new_for_world(

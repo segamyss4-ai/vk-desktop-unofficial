@@ -18,10 +18,10 @@
 
 ## Установка пакета
 
-Скачайте `vk-desktop-0.1.0-8-any.pkg.tar.zst` со страницы [Releases](../../releases/latest) и выполните в каталоге загрузки:
+Скачайте `vk-desktop-0.1.0-9-any.pkg.tar.zst` со страницы [Releases](../../releases/latest) и выполните в каталоге загрузки:
 
 ```sh
-sudo pacman -U ./vk-desktop-0.1.0-8-any.pkg.tar.zst
+sudo pacman -U ./vk-desktop-0.1.0-9-any.pkg.tar.zst
 ```
 
 Для сборки из исходников на Arch с установленным пакетом `base-devel` выполните `makepkg -si`. Пакет использует системную сборку `electron44`.
@@ -37,5 +37,7 @@ Electron хранит сеанс в `$XDG_CONFIG_HOME/vk-desktop-electron`, по
 `makepkg` проверяет правила переходов в обеих версиях, синтаксис Electron, контрольные суммы и файл ярлыка.
 
 `python test_gui.py -v` запускает графический тест WebKit с временным гостевым профилем. Нужны графический сеанс, зависимости WebKit, `gst-plugins-good` и доступ к ВК. Тест проверяет форму входа, смену и сброс цвета, восстановление аватарки, прокрутку, навигацию и восстановление после сетевой ошибки или остановки процесса страницы.
+
+Иконка взята из [карточки ВКонтакте для Android в Google Play](https://play.google.com/store/apps/details?id=com.vkontakte.android).
 
 Код клиента распространяется по лицензии [0BSD](LICENSE).

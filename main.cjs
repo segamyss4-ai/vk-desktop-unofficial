@@ -8,6 +8,7 @@ const { promisify } = require('node:util');
 const { destination, themed } = require('./navigation.cjs');
 
 const getAssets = promisify(execFile);
+const ICON = path.join(__dirname, 'local.vkdesktop.Client.png');
 const ERROR_URL = 'vkdesktop://retry/';
 const ISOLATED_WORLD = 700;
 const sessionPath = path.join(app.getPath('userData'), '..', 'vk-desktop-electron');
@@ -37,13 +38,23 @@ function show(window) {
     window.focus();
 }
 
-async function applyTheme(contents, expectedURL = contents.getURL()) {
-    if (contents.isDestroyed() || contents.getURL() !== expectedURL || !themed(expectedURL)) return;
+function applyTheme(contents) {
     const state = browsers.get(contents);
-    if (state.cssKey) await contents.removeInsertedCSS(state.cssKey).catch(() => {});
-    if (contents.isDestroyed() || contents.getURL() !== expectedURL) return;
-    const key = await contents.insertCSS(assets.css, { cssOrigin: 'user' });
-    if (contents.getURL() === expectedURL) state.cssKey = key;
+    const document = state?.document;
+    if (!document) return;
+
+    document.themeQueue = document.themeQueue.then(async () => {
+        if (contents.isDestroyed() || state.document !== document || !themed(contents.getURL())) return;
+        const css = assets.css;
+        if (document.css === css) return;
+        const key = await contents.insertCSS(css, { cssOrigin: 'user' });
+        if (contents.isDestroyed() || state.document !== document) return;
+        const previousKey = document.cssKey;
+        document.cssKey = key;
+        document.css = css;
+        if (previousKey) await contents.removeInsertedCSS(previousKey);
+    }).catch(() => {});
+    return document.themeQueue;
 }
 
 function external(uri) {
@@ -84,13 +95,14 @@ function themeDialog(parent) {
         return;
     }
     const picker = new BrowserWindow({
-        parent, modal: true, width: 410, height: 245, resizable: false, autoHideMenuBar: true,
+        parent, icon: ICON, modal: true, width: 410, height: 245, resizable: false, autoHideMenuBar: true,
         title: 'Цвет темы ВК Desktop', webPreferences: { sandbox: true }
     });
     settingsWindow = picker;
     picker.removeMenu();
     picker.on('closed', () => { settingsWindow = null; });
     picker.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    let saving = false;
     picker.webContents.on('will-navigate', async event => {
         event.preventDefault();
         if (event.url === 'vkdesktop://cancel/') {
@@ -98,12 +110,14 @@ function themeDialog(parent) {
             return;
         }
         const match = /^vkdesktop:\/\/save\/([0-9a-f]{6})$/.exec(event.url);
-        if (!match) return;
+        if (!match || saving) return;
+        saving = true;
         try {
             assets = await loadAssets('#' + match[1]);
-            await Promise.all([...browsers.keys()].map(contents => applyTheme(contents).catch(() => {})));
+            await Promise.all([...browsers.keys()].map(contents => applyTheme(contents)));
             if (!picker.isDestroyed()) picker.close();
         } catch {
+            saving = false;
             if (!picker.isDestroyed()) dialog.showMessageBox(picker, { type: 'error', message: 'Не удалось сохранить цвет' });
         }
     });
@@ -130,7 +144,7 @@ function themeDialog(parent) {
 
 function setupBrowser(window) {
     const contents = window.webContents;
-    const state = { retryURL: assets.sections[0], error: false, cssKey: null };
+    const state = { retryURL: assets.sections[0], error: false, document: null };
     browsers.set(contents, state);
     contents.on('destroyed', () => browsers.delete(contents));
     contents.on('will-navigate', event => {
@@ -147,23 +161,24 @@ function setupBrowser(window) {
     });
     contents.setWindowOpenHandler(({ url }) => {
         if (url !== 'about:blank' && destination(url) !== 'internal') return { action: 'deny' };
-        return { action: 'allow', overrideBrowserWindowOptions: { frame: false, autoHideMenuBar: true } };
+        return { action: 'allow', overrideBrowserWindowOptions: { frame: false, autoHideMenuBar: true, icon: ICON } };
     });
     contents.on('did-create-window', child => {
         child.removeMenu();
         setupBrowser(child);
     });
     contents.on('did-start-navigation', event => {
-        if (event.isMainFrame && !event.isSameDocument && destination(event.url) === 'internal') {
+        if (!event.isMainFrame) return;
+        if (destination(event.url) === 'internal') {
             state.retryURL = event.url;
             state.error = false;
-            state.cssKey = null;
         }
     });
+    contents.on('did-navigate', () => { state.document = null; });
     contents.on('dom-ready', () => {
-        const url = contents.getURL();
-        if (!themed(url)) return;
-        applyTheme(contents, url).catch(() => {});
+        if (!themed(contents.getURL())) return;
+        state.document = { themeQueue: Promise.resolve() };
+        applyTheme(contents);
         contents.executeJavaScriptInIsolatedWorld(ISOLATED_WORLD, [{ code: assets.avatarScript }]).catch(() => {});
     });
     contents.on('did-fail-load', (_event, code, _description, url, mainFrame) => {
@@ -177,6 +192,7 @@ function setupBrowser(window) {
             errorPage(contents, 'Страница ВК остановилась. Её можно открыть заново.');
         }
     });
+    contents.on('before-input-event', (event, input) => handleShortcut(window, state, event, input));
     contents.on('context-menu', (_event, params) => {
         const items = [];
         if (params.isEditable) items.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' });
@@ -195,7 +211,7 @@ function setupBrowser(window) {
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 1080, height: 760, title: 'ВК Desktop', frame: false, autoHideMenuBar: true,
+        width: 1080, height: 760, title: 'ВК Desktop', icon: ICON, frame: false, autoHideMenuBar: true,
         backgroundColor: '#211e28', webPreferences: {
             sandbox: true, contextIsolation: true, nodeIntegration: false,
             preload: path.join(__dirname, 'preload.cjs')
@@ -214,22 +230,30 @@ ipcMain.on('open-external', (event, url) => {
         destination(event.senderFrame.url) === 'internal') external(url);
 });
 
-ipcMain.on('shortcut', (event, name) => {
-    const contents = event.sender;
-    const state = browsers.get(contents);
-    if (!state || event.senderFrame !== contents.mainFrame) return;
-    if (destination(event.senderFrame.url) !== 'internal' && !state.error) return;
-    const window = BrowserWindow.fromWebContents(contents);
+function handleShortcut(window, state, event, input) {
+    if (input.type !== 'keyDown' || input.isAutoRepeat || input.isComposing) return;
+    const contents = window.webContents;
+    if (destination(contents.getURL()) !== 'internal' && !state.error) return;
+
+    const { code, control, alt, meta, shift } = input;
     const history = contents.navigationHistory;
-    if (name === 'theme') themeDialog(window);
-    else if (name === 'reload' || name === 'reload-hard') refresh(contents, name === 'reload-hard');
-    else if (name === 'close') window.close();
-    else if (name === 'back' && history.canGoBack()) history.goBack();
-    else if (name === 'forward' && history.canGoForward()) history.goForward();
-    else if (window === mainWindow && /^[1-4]$/.test(name)) {
-        load(contents, assets.sections[Number(name) - 1]);
+    if (control && !alt && !meta && code === 'KeyT' && shift) {
+        themeDialog(window);
+    } else if (code === 'F5' || (control && !alt && !meta && code === 'KeyR')) {
+        refresh(contents, shift);
+    } else if (control && !alt && !meta && code === 'KeyW') {
+        window.close();
+    } else if (alt && !control && !shift && !meta && code === 'ArrowLeft') {
+        if (history.canGoBack()) history.goBack();
+    } else if (alt && !control && !shift && !meta && code === 'ArrowRight') {
+        if (history.canGoForward()) history.goForward();
+    } else if (window === mainWindow && control && !alt && !meta && /^Digit[1-4]$/.test(code)) {
+        load(contents, assets.sections[Number(code.slice(-1)) - 1]);
+    } else {
+        return;
     }
-});
+    event.preventDefault();
+}
 
 if (!app.requestSingleInstanceLock()) {
     app.quit();

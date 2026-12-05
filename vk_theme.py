@@ -54,7 +54,9 @@ AVATAR_RECOVERY = """
         if (!(image instanceof HTMLImageElement) || !image.matches(selector) ||
             !photoURL(image)) return;
         failedAvatar = image;
-        Array.from(document.images).some(candidate => recover(image, candidate));
+        for (const candidate of document.images) {
+            if (recover(image, candidate)) break;
+        }
     }, true);
 
     const currentAvatar = document.querySelector(selector);
